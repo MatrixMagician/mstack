@@ -33,7 +33,9 @@ later upstream improvements are ported by diffing files.
 - **Execution model.** Cursor cloud agents became background subagents with `isolation: "worktree"`
   for bounded fan-out, and dispatched background sessions for long-lived per-PR owners. Upstream's
   cloud/local partitioning prose is deleted outright: every agent is local and reads transcripts,
-  simulators, and local auth directly.
+  simulators, and local auth directly. Outside a git repo, where the harness refuses worktree
+  isolation, `swarm` and the feature playbook fall back to an exclusive `/tmp` directory per agent,
+  as `arena` already did.
 - **Vendored, not depended on.** `deslop`, `control-cli`, and `control-ui` are copied in from
   `cursor-team-kit` so no cross-plugin install is required. Invocation names are unchanged.
 - **Review-bot triage generalised.** The Bugbot-specific reference and the PR watcher's detection

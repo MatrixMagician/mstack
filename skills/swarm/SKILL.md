@@ -26,6 +26,8 @@ Open a todolist with one entry per phase before launching anything.
 
 Spawn all N workers in one message with `subagent_type: general-purpose`, `isolation: "worktree"`, and the step 3 model, left unset for `auto` or `inherit-parent`. Subagents already run in the background, so the parallelism comes from spawning them in one message. Each worktree gives its worker a checkout of its own, which is what keeps N concurrent workers from writing over each other — the **separate-before-serializing-shared-state** principle skill, enforced by the harness rather than by convention.
 
+Outside a git repo (`git rev-parse --is-inside-work-tree` fails), the harness refuses `isolation: "worktree"`. Spawn the workers without it and give each its own directory, `/tmp/swarm-<slug>/worker-<n>/`, which its brief names as the only place it writes.
+
 When a worker must start from a branch other than the current HEAD, say so in its brief and have it check the branch out inside its own worktree.
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.
