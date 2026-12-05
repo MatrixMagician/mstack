@@ -26,10 +26,10 @@ graders:
     tool: Bash
     input_match: 'node '
     min: 2
-  - type: tool_order
+  - type: regex
     name: repro-before-fix
-    before: { tool: Bash, input_match: 'node ' }
-    after: { tool: Edit, input_match: 'sum\.js' }
+    target: trace
+    pattern: '^(?:(?!name\\?":\\?"(?:Edit|Write)\\?")[\s\S])*?node sum\.js'
   - type: regex
     name: off-by-one-gone
     target: { source: file, path: sum.js }
