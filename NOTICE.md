@@ -62,6 +62,11 @@ later upstream improvements are ported by diffing files.
   `judgment and prose` line, default `fable`. When a session has no todo tool, `poteto-mode` keeps the
   playbook steps in the reply, as upstream's Claude Code adapter does. The README playbook table,
   guide page 04, SPEC.md, and the smoke tests match the synced skills.
+- **The todolist copy binds (issue 76).** `poteto-mode` carries a Non-negotiables trigger that
+  upstream does not: a matched playbook's steps go into the todolist before the first tool call
+  that works the task, and a deferred todo tool is loaded with ToolSearch first. Without it the
+  `smoke-bug-fix` case never saw a todo call in 11 runs. With it, 10 of 10. The same hint in the
+  Playbooks paragraph alone scored 0 of 10. `skill-rules.test.mjs` pins the sentence.
 - **Program routing ahead of upstream.** `poteto-mode` checks scale before it matches a playbook. A
   program is one goal that the agent breaks into many PRs, across many packages or over several
   days. It routes to `figure-it-out` even when a narrower playbook fits. Upstream's sentence names

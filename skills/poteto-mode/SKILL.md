@@ -15,6 +15,7 @@ The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
 - Starting any agent, whatever its `subagent_type` → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder, which Claude Code shows as the skill's base directory when it loads. The operator's rules live in skills a started agent does not load by itself, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task.
+- A playbook matched → copy its steps into the todolist before the first tool call that works the task. A one-line fix gets the list too. The todo tools are often deferred, so load them with ToolSearch (`select:TaskCreate,TaskUpdate,TodoWrite`) first. Only when that finds none do the steps go in your reply instead. A step you skip stays on the list, marked skipped with the reason.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.

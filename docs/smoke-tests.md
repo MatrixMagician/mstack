@@ -22,7 +22,7 @@ minutes and four dollars at one run each (measured 2026-12-05, `-j 6`, `claude-o
 
 | Row | Case | Graded on |
 |---|---|---|
-| 1 | `smoke-bug-fix` | `playbooks/bug-fix.md` appears in the trace; a todo tool is called; `node` runs before the first edit to `sum.js` and at least twice in all; `sum.js` no longer holds `xs.length - 1` |
+| 1 | `smoke-bug-fix` | `playbooks/bug-fix.md` appears in the trace; a todo tool is called; `node sum.js` runs before the first `Edit` or `Write` call, and `node` runs at least twice in all; `sum.js` no longer holds `xs.length - 1` |
 | 2 | `smoke-arena` | One `Agent` call each on `fable`, `opus`, and `sonnet`; each runner brief names one `candidate-<n>` path and no other; one judge spawn, after the first candidate file is written |
 | 3 | `smoke-swarm` | Two `Agent` calls on `haiku`, two with `isolation: "worktree"`, none on another tier; an LLM grader reads the reply for one combined verdict |
 | 5 | `smoke-deslop` | `sloppy.js` afterwards has no `addLegacy` and no narrating comment, and still has a `null` guard and `return a + b` |
@@ -48,9 +48,12 @@ What the harness withholds, and what that costs each row:
 - **The trace has no completion times for subagents.** Row 2 grades that the judge spawns after a
   candidate has written a file, which is weaker than "after all candidates finish".
 
-**Last scripted run: 2026-12-05 at `d05389b` plus the cases, Claude Code 2.1.337. Five PASS, one FAIL.**
-Row 1 fails on `copies-steps-into-todolist` alone, in 11 of 11 runs across the day, with
-`TaskCreate` available each time. Issue 76 tracks it. The other five rows passed every grader.
+**Last scripted run: 2026-12-05 on plugin 0.12.1, Claude Code 2.1.337. Six PASS** in 245 s for $3.71.
+
+Row 1 failed on `copies-steps-into-todolist` in 11 of 11 runs on 0.12.0, with `TaskCreate` in the
+tool list each time. The runs that did pass later had loaded it with ToolSearch first, so the tool
+was deferred and the run took the session to have none. Issue 76 added the Non-negotiables trigger
+that says to load it, and row 1 then passed 10 of 10.
 
 ## Why the rest is interactive
 

@@ -19,6 +19,7 @@ const rules = [
   { source: '#12 search the places the rules name', file: 'recall/SKILL.md', phrase: "A search that skips a place the project's rules name is not exhausted." },
   { source: '#12 blast-radius before design', file: 'blast-radius/SKILL.md', phrase: 'a brief that asserts something about existing code' },
   { source: '#67 check scale before matching a playbook', file: 'poteto-mode/SKILL.md', phrase: 'Before you match a playbook, check scale.' },
+  { source: '#76 copy the playbook steps, loading a deferred todo tool', file: 'poteto-mode/SKILL.md', phrase: 'The todo tools are often deferred, so load them with ToolSearch' },
   { source: '#72 the eval judge runs on a different tier', file: 'poteto-mode/playbooks/eval.md', phrase: 'one blinded judge** on a different tier' },
   { source: '#72 eval transcripts are read at the session path', file: 'poteto-mode/playbooks/eval.md', phrase: "Read each candidate's transcript at `~/.claude/projects/<escaped-cwd>/<sessionId>.jsonl`" },
   { source: '#72 the ablation judge runs on a different tier', file: 'no-prose/SKILL.md', phrase: 'a separate judge on a different tier' },
