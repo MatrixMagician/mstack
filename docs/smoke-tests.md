@@ -5,7 +5,7 @@ section before trying, because the obvious approach reports passes that did not 
 
 ## Why this is interactive-only
 
-**`claude -p` cannot run most of these skills.** 46 of mstack's 58 skills are
+**`claude -p` cannot run most of these skills.** 47 of mstack's 59 skills are
 `disable-model-invocation: true`, meaning user-invoked only. Headless mode has no slash-command
 mechanism, so those skills are unreachable and a `/swarm ...` prompt is consumed as plain
 text. Only these 12 are model-invocable:
