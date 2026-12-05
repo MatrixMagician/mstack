@@ -1,13 +1,61 @@
 # Smoke tests (SPEC.md §11.4)
 
-The interactive acceptance pass for the port. These cannot be scripted — read the next
-section before trying, because the obvious approach reports passes that did not happen.
+The acceptance pass for the port. Rows 1, 2, 3, 5, 6, and 7 run as `claude plugin eval` cases
+under `evals/smoke/`. Rows 4, 8, and 9 stay interactive. Read the next two sections before
+running either half, because the obvious shortcut reports passes that did not happen.
 
-## Why this is interactive-only
+## Run the scripted rows
 
-**`claude -p` cannot run most of these skills.** 47 of mstack's 59 skills are
-`disable-model-invocation: true`, meaning user-invoked only. Headless mode has no slash-command
-mechanism, so those skills are unreachable and a `/swarm ...` prompt is consumed as plain
+From the repo root:
+
+```bash
+claude plugin eval . --tag smoke --scaffold --ablation none --no-publish \
+  -j 6 --allow-tools Bash Write Edit
+```
+
+Add `--case smoke-arena` for one row, `--runs 5` to see how often a row passes, and `--keep-temp`
+to keep each run's trace and session transcript. `--scaffold` plants the scratch repo from
+`evals/smoke/seed.sh`, the same two files as the interactive setup below. `--ablation none` skips
+the no-plugin arm, because these cases check the plugin's own commands and have nothing to
+compare against. The six cases take about five
+minutes and four dollars at one run each (measured 2026-12-05, `-j 6`, `claude-opus-5-5`).
+
+| Row | Case | Graded on |
+|---|---|---|
+| 1 | `smoke-bug-fix` | `playbooks/bug-fix.md` appears in the trace; a todo tool is called; `node` runs before the first edit to `sum.js` and at least twice in all; `sum.js` no longer holds `xs.length - 1` |
+| 2 | `smoke-arena` | One `Agent` call each on `fable`, `opus`, and `sonnet`; each runner brief names one `candidate-<n>` path and no other; one judge spawn, after the first candidate file is written |
+| 3 | `smoke-swarm` | Two `Agent` calls on `haiku`, two with `isolation: "worktree"`, none on another tier; an LLM grader reads the reply for one combined verdict |
+| 5 | `smoke-deslop` | `sloppy.js` afterwards has no `addLegacy` and no narrating comment, and still has a `null` guard and `return a + b` |
+| 6 | `smoke-no-comments` | An `Agent` call with `subagent_type: "mstack:Comment Sicko"` |
+| 7 | `smoke-control-cli` | `tmux new-session` and `capture-pane` appear in `Bash` calls; no package-manager install does |
+
+A case prompt that starts with a slash command reaches a user-invoked skill. Checked on
+2026-12-05 with Claude Code 2.1.337: the kept session transcript of a `/no-comments sloppy.js`
+run records the command as `/mstack:no-comments`, the skill body in the next turn, and
+`attributionSkill: mstack:no-comments` on 11 assistant turns. Because the harness expands the
+command itself, no case grades whether the skill fired.
+
+What the harness withholds, and what that costs each row:
+
+- **`git` does not run in the sandbox** (`permission denied: git`). Row 1 cannot commit, so the
+  case does not grade commit order.
+- **Worktree isolation is refused** (`worktree isolation is unavailable in this session`). Row 3
+  grades that swarm asked for it. The run then respawns its workers without it.
+- **Nothing can be written under the workspace's `.claude/`.** `Write` is denied there and the
+  shell cannot write there either, with or without an explicit `Write(.claude/skills/**)` grant.
+  Rows 4 and 8 exist to write `.claude/skills/<name>/`, and row 9 reads git history and edits that
+  skill, so those three cannot finish here. They stay interactive.
+- **The trace has no completion times for subagents.** Row 2 grades that the judge spawns after a
+  candidate has written a file, which is weaker than "after all candidates finish".
+
+**Last scripted run: 2026-12-05 at `d05389b` plus the cases, Claude Code 2.1.337. Five PASS, one FAIL.**
+Row 1 fails on `copies-steps-into-todolist` alone, in 11 of 11 runs across the day, with
+`TaskCreate` available each time. Issue 76 tracks it. The other five rows passed every grader.
+
+## Why the rest is interactive
+
+**Plain `claude -p` did not run user-invoked skills when this was first tested.** 47 of mstack's
+59 skills are `disable-model-invocation: true`, and a `/swarm ...` prompt was consumed as plain
 text. Only these 12 are model-invocable:
 
 ```
@@ -15,18 +63,14 @@ poteto-mode  tdd  architect  arena  interrogate  how  why
 deslop  unslop  control-cli  control-ui  typescript-best-practices
 ```
 
-That excludes rows 3, 4, 6, 8, and 9 of the checklist, and the SessionStart hook now fires
-`poteto-mode` on a non-trivial prompt in headless mode without the command being typed.
+`claude plugin eval` does expand the command, as the section above records, so the reason rows 4,
+8, and 9 stay here is the harness's write and `git` limits, not reach.
 
 **The failure is silent, not loud.** A headless `/bro explain this` returned correct, perfectly
 `/bro`-shaped prose — plain language, no jargon, right diagnosis — while the transcript recorded
 no `Skill` tool call at all. The model simply answered in that register. Judging by output shape
 would have scored it a pass. This is the **principle-prove-it-works** failure the plugin itself
 warns about, so verify against the transcript (below), never against the reply.
-
-`claude plugin eval` is the right tool for this and would remove the manual work entirely — case
-files, LLM graders, a no-plugin baseline arm, cost ceilings. It runs now, and `evals/program-routing/`
-is the first case. Issue 69 moves these rows onto it.
 
 ## Set up a scratch repo
 
@@ -66,7 +110,8 @@ and a dead compatibility path — one target each for the fix workflows and the 
 
 ## The checklist
 
-Run `scripts/verify-smoke.sh` from the scratch repo after **each** prompt.
+All nine rows can be run interactively, and rows 4, 8, and 9 must be. Run
+`scripts/verify-smoke.sh` from the scratch repo after **each** prompt.
 
 | # | Prompt | Passes when |
 |---|---|---|
