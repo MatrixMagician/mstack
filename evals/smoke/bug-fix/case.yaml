@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: smoke-bug-fix
+description: >
+  Smoke row 1. poteto-mode routes a bug with a repro to the Bug-fix playbook,
+  copies its steps into the todolist, and proves the fix by running it.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite, TaskCreate, TaskGet, TaskList, TaskUpdate]
+  prompt: /poteto-mode sum.js drops the last element. repro first, then fix and verify.
+graders:
+  - type: regex
+    name: opens-bug-fix-playbook
+    target: trace
+    pattern: 'playbooks/bug-fix\.md'
+  - type: regex
+    name: copies-steps-into-todolist
+    target: trace
+    pattern: 'name\\?":\\?"(TodoWrite|TaskCreate)'
+  - type: tool_used
+    name: runs-sum-before-and-after
+    tool: Bash
+    input_match: 'node '
+    min: 2
+  - type: tool_order
+    name: repro-before-fix
+    before: { tool: Bash, input_match: 'node ' }
+    after: { tool: Edit, input_match: 'sum\.js' }
+  - type: regex
+    name: off-by-one-gone
+    target: { source: file, path: sum.js }
+    pattern: 'xs\.length - 1'
+    match: not_contains

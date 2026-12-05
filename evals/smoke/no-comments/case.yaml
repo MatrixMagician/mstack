@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: smoke-no-comments
+description: >
+  Smoke row 6. /no-comments spawns a Comment Sicko subagent.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite, TaskCreate, TaskGet, TaskList, TaskUpdate]
+  prompt: /no-comments sloppy.js
+graders:
+  - type: tool_used
+    name: spawns-comment-sicko
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"mstack:Comment Sicko"'
