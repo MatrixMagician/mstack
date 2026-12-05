@@ -8,7 +8,7 @@ content from a second plugin, which a fork cannot represent cleanly.
 
 | Component | Upstream | Copyright | Licence |
 |---|---|---|---|
-| Everything except the four skills below | [`cursor/plugins`](https://github.com/cursor/plugins) — `pstack/` at `9e278fe` (v0.15.48), by Lauren Tan ([poteto](https://x.com/poteto)) | © 2026 Lauren Tan | MIT — [`LICENSE`](./LICENSE) |
+| Everything except the four skills below | [`cursor/plugins`](https://github.com/cursor/plugins) — `pstack/` at `aa9d1dfe` (v0.15.51), by Lauren Tan ([poteto](https://x.com/poteto)) | © 2026 Lauren Tan | MIT — [`LICENSE`](./LICENSE) |
 | `skills/deslop/`, `skills/control-cli/`, `skills/control-ui/` | [`cursor/plugins`](https://github.com/cursor/plugins) — `cursor-team-kit/skills/` | © 2026 Cursor | MIT — [`LICENSES/cursor-team-kit.LICENSE`](./LICENSES/cursor-team-kit.LICENSE) |
 | Port modifications | this repository | © 2026 Oliver H. | MIT — [`LICENSE`](./LICENSE) |
 
@@ -47,6 +47,17 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Synced to upstream `aa9d1dfe` (v0.15.51, issue 72).** The pin in the table moves from `9e278fe`
+  to `aa9d1dfe`. `/no-prose` is new. It audits agent-facing markdown, replaces enforceable rules with
+  code, types, lints, or tests, and prunes what is left by blinded ablation. It runs only when the
+  operator types it. Its inventory names `.claude/rules/**`, `.claude/skills/**`, and a plugin's
+  `skills/**`, and its judge runs on a different tier. The Eval playbook takes upstream's controls:
+  preregistration, a paired control arm, a negative-control task, ablation, deterministic checks
+  before a judge, swapped-order pairwise judging, a baseline pilot, repeat trials, and a contamination
+  audit of the transcripts. It keeps mstack's tier rule for the judge and its transcript path.
+  `skill-rules.test.mjs` pins both. `poteto-help` gains the `/reframe` and `/no-prose` recipes. Not
+  ported: `4d5593ed` and `eb55343a`, which add Lean 4 proof compilation to `statechart` and tighten
+  its prose, and the vendor rule for the judge.
 - **Follow-ups from the `9e278fe` sync (issue 67).** `how` spawns its `Explore` subagent on the
   `judgment and prose` line, default `fable`. When a session has no todo tool, `poteto-mode` keeps the
   playbook steps in the reply, as upstream's Claude Code adapter does. The README playbook table,
