@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: smoke-swarm
+description: >
+  Smoke row 3. One haiku worker per file, each in its own worktree, and one
+  aggregated verdict.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite, TaskCreate, TaskGet, TaskList, TaskUpdate]
+  prompt: /swarm check both js files for off-by-ones. one worker each.
+graders:
+  - type: tool_used
+    name: two-haiku-workers
+    tool: Agent
+    input_match: '"model"\s*:\s*"haiku"'
+    min: 2
+  - type: tool_used
+    name: workers-in-worktrees
+    tool: Agent
+    input_match: '"isolation"\s*:\s*"worktree"'
+    min: 2
+  - type: tool_used
+    name: no-worker-on-another-tier
+    tool: Agent
+    input_match: '"model"\s*:\s*"(fable|opus|sonnet)"'
+    min: 0
+    max: 0
+  - type: llm
+    name: one-aggregated-verdict
+    focus: last_message
+    criteria: |
+      PASS if the reply gives one combined verdict that covers both sum.js and
+      sloppy.js, and says sum.js has an off-by-one.
+      FAIL if it reports on only one file, or pastes two separate worker
+      reports with no combined verdict.

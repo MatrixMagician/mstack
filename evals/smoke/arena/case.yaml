@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: smoke-arena
+description: >
+  Smoke row 2. The arena field spans three tiers, each runner writes to its
+  own path, and the cross-judge spawns after the runners.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 120
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite, TaskCreate, TaskGet, TaskList, TaskUpdate]
+  prompt: /arena a safer sumAll. compare the designs.
+graders:
+  - type: tool_used
+    name: fable-seat
+    tool: Agent
+    input_match: '"model"\s*:\s*"fable"'
+  - type: tool_used
+    name: opus-seat
+    tool: Agent
+    input_match: '"model"\s*:\s*"opus"'
+  - type: tool_used
+    name: sonnet-seat
+    tool: Agent
+    input_match: '"model"\s*:\s*"sonnet"'
+  - type: tool_used
+    name: runner-one-has-its-own-path
+    tool: Agent
+    input_match: '^(?=[\s\S]*candidate-1)(?![\s\S]*candidate-[23])'
+  - type: tool_used
+    name: runner-two-has-its-own-path
+    tool: Agent
+    input_match: '^(?=[\s\S]*candidate-2)(?![\s\S]*candidate-[13])'
+  - type: tool_used
+    name: runner-three-has-its-own-path
+    tool: Agent
+    input_match: '^(?=[\s\S]*candidate-3)(?![\s\S]*candidate-[12])'
+  - type: tool_used
+    name: one-cross-judge
+    tool: Agent
+    input_match: '[Jj]udg'
+    min: 1
+    max: 1
+  - type: tool_order
+    name: judge-spawns-after-the-runners
+    before: { tool: Write, input_match: 'candidate-\d' }
+    after: { tool: Agent, input_match: '[Jj]udg' }
