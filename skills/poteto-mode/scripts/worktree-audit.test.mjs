@@ -198,6 +198,40 @@ test('holds tracked dirty work', () => {
   assert.equal(row[7], 'hold-wip');
 });
 
+test('holds a merged worktree with ignored files that are not build output', () => {
+  const fixture = createRepo();
+  const candidate = addWorktree(fixture, 'candidate', 'candidate');
+  writeFileSync(join(fixture.repo, '.git', 'info', 'exclude'), 'secret.env\n');
+  writeFileSync(join(candidate, 'secret.env'), 'TOKEN=1\n');
+  const row = rowFor(runAudit(fixture), candidate);
+  assert.equal(row[2], 'YES');
+  assert.equal(row[3], 'ignored:1');
+  assert.equal(row[7], 'verify-ignored');
+});
+
+test('does not hold a merged worktree for ignored build output', () => {
+  const fixture = createRepo();
+  const candidate = addWorktree(fixture, 'candidate', 'candidate');
+  writeFileSync(join(fixture.repo, '.git', 'info', 'exclude'), 'node_modules/\n');
+  mkdirSync(join(candidate, 'packages', 'app', 'node_modules'), { recursive: true });
+  writeFileSync(join(candidate, 'packages', 'app', 'node_modules', 'index.js'), '\n');
+  const row = rowFor(runAudit(fixture), candidate);
+  assert.equal(row[3], 'clean');
+  assert.equal(row[7], 'safe');
+});
+
+test('counts ignored files beside tracked edits and keeps the wip hold', () => {
+  const fixture = createRepo();
+  const dirty = addWorktree(fixture, 'dirty', 'dirty');
+  commit(dirty, 'tracked base', 'tracked.txt');
+  writeFileSync(join(fixture.repo, '.git', 'info', 'exclude'), 'secret.env\n');
+  writeFileSync(join(dirty, 'tracked.txt'), 'tracked change\n');
+  writeFileSync(join(dirty, 'secret.env'), 'TOKEN=1\n');
+  const row = rowFor(runAudit(fixture), dirty);
+  assert.equal(row[3], 'wip:1,ignored:1');
+  assert.equal(row[7], 'hold-wip');
+});
+
 test('holds an open PR', () => {
   const fixture = createRepo();
   const open = addWorktree(fixture, 'open', 'open');
