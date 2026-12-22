@@ -1,7 +1,7 @@
 import { afterEach, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { accessSync, chmodSync, constants, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -78,7 +78,7 @@ exit 1
 }
 
 function createRepo(options) {
-  const root = mkdtempSync(join(tmpdir(), 'worktree-audit-test-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'worktree-audit-test-')));
   fixtures.push(root);
   const repo = join(root, 'repo');
   const transcripts = join(root, 'transcripts');
