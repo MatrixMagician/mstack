@@ -9,10 +9,11 @@ EXCLUDE=(':(exclude)LICENSES/*' ':(exclude)NOTICE.md' ':(exclude)SPEC.md'
          ':(exclude)scripts/check-port.sh' ':(exclude)AGENTS.md' ':(exclude)docs/agents/*')
 
 # pattern<TAB>description<TAB>extra path exclusions (space separated, optional).
+# Spell out word boundaries. git on macOS does not support \b, so it matches nothing.
 # README.md is exempt from the three attribution patterns only: naming the upstream project
 # is what a NOTICE is for. It stays subject to every other pattern.
 PATTERNS=(
-  '\b[Cc]ursor\b|CURSOR	Cursor references (§11.3, endCursor is a GraphQL field and exempt)	:(exclude)README.md'
+  '(^|[^[:alnum:]_])[Cc]ursor([^[:alnum:]_]|$)|CURSOR	Cursor references (§11.3, endCursor is a GraphQL field and exempt)	:(exclude)README.md'
   'gpt-|grok	non-Anthropic model slugs (§5)'
   '[Bb]ugbot	Bugbot-specific mechanics (§6)'
   'benny	benny automations (§10, deleted)'
@@ -24,10 +25,10 @@ PATTERNS=(
   '/(home|Users)/[a-z]	hardcoded personal home path (leaks a username to every installer)'
   'run_in_background	Cursor Task param with no Claude Code equivalent (§6)'
   'environment: *"?cloud	Cursor cloud execution (§8)'
-  '\bpstack\b	old plugin name (§2)	:(exclude)README.md'
+  '(^|[^[:alnum:]_])pstack([^[:alnum:]_]|$)	old plugin name (§2)	:(exclude)README.md'
   'subagent_type: "(poteto-agent|Comment Sicko)"	bare plugin agent name, want the mstack: prefix (§6)'
   '[Dd]ifferent model famil	cross-family independence, want a different tier (§5)'
-  '\bTask\b	Cursor Task tool, want Agent (§6; TaskOutput and TaskStop are real tools and never match)	:(exclude)scripts/verify-smoke.sh'
+  '(^|[^[:alnum:]_])Task([^[:alnum:]_]|$)	Cursor Task tool, want Agent (§6; TaskOutput and TaskStop are real tools and never match)	:(exclude)scripts/verify-smoke.sh'
 )
 
 fail=0
@@ -47,8 +48,13 @@ fi
 for entry in "${PATTERNS[@]}"; do
   pat="${entry%%	*}"; rest="${entry#*	}"; desc="${rest%%	*}"
   extra=(); [ "$rest" != "$desc" ] && read -r -a extra <<< "${rest#*	}"
-  hits=$(git grep --untracked -nIE "$pat" -- . "${EXCLUDE[@]}" "${extra[@]}" 2>/dev/null)
-  if [ -n "$hits" ]; then
+  # Bash 3.2, the macOS /bin/bash, treats an empty array as unset under set -u.
+  hits=$(git grep --untracked -nIE "$pat" -- . "${EXCLUDE[@]}" ${extra[@]+"${extra[@]}"} 2>&1)
+  status=$?
+  if [ "$status" -gt 1 ]; then
+    fail=1
+    printf '\n\033[31mFAIL\033[0m %s: git grep exited %s\n%s\n' "$desc" "$status" "$hits"
+  elif [ -n "$hits" ]; then
     fail=1
     printf '\n\033[31mFAIL\033[0m %s\n' "$desc"
     printf '%s\n' "$hits" | head -20
