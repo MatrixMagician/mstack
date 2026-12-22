@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { type CliRuntime, main, parseArgs } from "./cli.ts";
 import { failedCheck, fakeReader, passingCheck } from "./fakes.test-helper.ts";
 import { renderJson, renderPretty } from "./render.ts";
-import type { GitHubReader, WatcherEvent } from "./types.ts";
+import type { GitHubReader, PrContext, WatcherEvent } from "./types.ts";
 import { parsePrNumber } from "./types.ts";
 
 const silentIo = { stdout: () => {}, stderr: () => {} };
@@ -28,6 +28,17 @@ function testRuntime(reader: GitHubReader): {
       },
       stdout: (value) => stdout.push(value),
       stderr: (value) => stderr.push(value),
+    },
+  };
+}
+
+function tickingClock(): CliRuntime["clock"] {
+  let now = 0;
+  return {
+    now: () => now,
+    observedAt: () => "2026-07-26T00:00:00.000Z",
+    async sleep(seconds) {
+      now += seconds;
     },
   };
 }
@@ -306,6 +317,60 @@ describe("main", () => {
     expect(harness.stdout.join("")).toBe(
       "BLOCKER: failing-checks\npr=1\nfailed=1\nbuild FAILURE exit 1 READY https://ci.example/run/1\n"
     );
+  });
+
+  const single = ["--owner", "owner", "--repo", "repo", "--pr", "1"];
+
+  it("waits while GitHub computes mergeability, then reports READY", async () => {
+    const base = fakeReader();
+    let reads = 0;
+    const reader = {
+      ...base,
+      async pullRequest(pr: PrContext) {
+        const facts = await base.pullRequest(pr);
+        reads += 1;
+        return reads === 1 ? { ...facts, mergeable: "UNKNOWN" as const } : facts;
+      },
+    };
+    const harness = testRuntime(reader);
+    const runtime = { ...harness.runtime, clock: tickingClock() };
+    expect(await main(single, runtime)).toBe(0);
+    expect(harness.stdout.map((line) => JSON.parse(line))).toMatchObject([
+      { kind: "WAITING", reason: { kind: "mergeability-unknown" } },
+      { kind: "READY" },
+    ]);
+  });
+
+  it("times out when GitHub never computes mergeability", async () => {
+    const harness = testRuntime(fakeReader({ facts: { mergeable: "UNKNOWN" } }));
+    const runtime = { ...harness.runtime, clock: tickingClock() };
+    expect(
+      await main([...single, "--timeout", "1", "--pretty"], runtime)
+    ).toBe(5);
+    expect(harness.stdout.at(-1)).toBe(
+      "TIMEOUT: GitHub is still computing mergeability\n"
+    );
+  });
+
+  it("returns exit 6 for a branch behind its base", async () => {
+    const harness = testRuntime(
+      fakeReader({ facts: { mergeStateStatus: "BEHIND" } })
+    );
+    expect(await main([...single, "--pretty"], harness.runtime)).toBe(6);
+    expect(harness.stdout.join("")).toBe(
+      "BLOCKER: behind-base\npr=1\naction=update the branch with its base before merging\n"
+    );
+  });
+
+  it("shows a stale or uncomputed merge state in the status table", async () => {
+    for (const [facts, cell] of [
+      [{ mergeStateStatus: "BEHIND" }, "⏸ behind base"],
+      [{ mergeable: "UNKNOWN" }, "⏳ computing"],
+    ] as const) {
+      const harness = testRuntime(fakeReader({ facts }));
+      await main([...single, "--status-only", "--pretty"], harness.runtime);
+      expect(harness.stdout.join("")).toContain(`| ✅ | ✅ | ${cell} |`);
+    }
   });
 
   it("shows help without touching the reader", async () => {

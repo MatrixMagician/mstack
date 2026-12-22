@@ -47,6 +47,14 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Four script fixes ahead of upstream (issue 80).** `watch-pr` ends its walk when two PRs target each
+  other's branches. In single and stack mode it waits while GitHub computes mergeability, and it
+  reports a branch behind its base as a blocker, exit 6. It reports a `gh` that cannot start as a
+  `status-query` blocker, exit 7, with no retries. `worktree-audit.sh` counts ignored files that are
+  not known build output and gives a merged worktree that holds any the `verify-ignored` bucket.
+  Upstream has open, unmerged PRs for each (816, 848, 856, 820, 770). The code here is written for
+  this port. It differs from 856, which waits on a behind branch until timeout, and from 770, which
+  holds every ignored path. The pin stays at `aa9d1dfe`.
 - **Synced to upstream `aa9d1dfe` (v0.15.51, issue 72).** The pin in the table moves from `9e278fe`
   to `aa9d1dfe`. `/no-prose` is new. It audits agent-facing markdown, replaces enforceable rules with
   code, types, lints, or tests, and prunes what is left by blinded ablation. It runs only when the

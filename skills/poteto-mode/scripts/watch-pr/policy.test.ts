@@ -217,8 +217,76 @@ it("attributes a stack wait to the PR whose checks are pending, not the bottom",
   expect(decision).toMatchObject({
     kind: "waiting",
     frontier: { number: 21 },
-    pending: [{ name: "upstack-build" }],
+    reason: { pending: [{ name: "upstack-build" }] },
   });
+});
+
+it("waits for checks before it reports a branch behind its base", async () => {
+  const pending = await readSnapshot({
+    reader: fakeReader({
+      facts: { mergeStateStatus: "BEHIND" },
+      fastPath: { kind: "checks", checks: [pendingCheck()] },
+    }),
+    context: context(12),
+    pendingHistory: "omit",
+    allowDraft: false,
+  });
+  expect(classifyPr(pending).kind).toBe("waiting");
+});
+
+it("holds a stack on the PR whose readiness GitHub has not confirmed", async () => {
+  const read = (number: number, facts: Partial<PullRequestFacts>) =>
+    readSnapshot({
+      reader: fakeReader({ facts }),
+      context: context(number),
+      pendingHistory: "omit",
+      allowDraft: false,
+    });
+  const bottom = await read(20, {});
+  expect(
+    selectTierMajorStackDecision([
+      bottom,
+      await read(21, { mergeable: "UNKNOWN" }),
+    ])
+  ).toMatchObject({
+    kind: "waiting",
+    frontier: { number: 21 },
+    reason: { kind: "mergeability-unknown" },
+  });
+  expect(
+    selectTierMajorStackDecision([
+      bottom,
+      await read(21, { mergeStateStatus: "BEHIND" }),
+    ])
+  ).toMatchObject({
+    kind: "blocker",
+    blocker: { reason: "behind-base", pr: { number: 21 } },
+  });
+});
+
+it("keeps a queued stack waiting while its frontier is behind or uncomputed", async () => {
+  for (const facts of [
+    { mergeStateStatus: "BEHIND" },
+    { mergeable: "UNKNOWN" },
+  ] as const) {
+    const queue = [context(20)] satisfies NonEmpty<PrContext>;
+    const snapshot = await readSnapshot({
+      reader: fakeReader({ facts }),
+      context: queue[0],
+      pendingHistory: "omit",
+      allowDraft: false,
+    });
+    const { state } = applyQueueSnapshot(
+      createQueueState(queue, 0),
+      snapshot,
+      0,
+      options
+    );
+    expect(evaluateQueue(state, 0, options)).toMatchObject({
+      kind: "waiting",
+      reason: { kind: "merge-queue" },
+    });
+  }
 });
 
 it("waits on a draft while checks are pending, then reports the draft blocker", async () => {

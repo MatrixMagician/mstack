@@ -179,6 +179,30 @@ function ineligibleBlocker(
     ? null
     : { kind: "merge-ineligible", pr: row.context, reason };
 }
+// Updating the branch restarts CI, so this blocks only once checks settle.
+// Queued mode skips it: a merge queue tests against the latest base itself.
+const behindBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
+  row.kind === "open" &&
+  row.ci.kind !== "ci-pending" &&
+  row.facts.mergeStateStatus === "BEHIND"
+    ? { kind: "merge-ineligible", pr: row.context, reason: "behind-base" }
+    : null;
+function waitingDecision(row: T.PrSnapshot): T.WaitingDecision | null {
+  if (row.kind !== "open") return null;
+  if (row.ci.kind === "ci-pending")
+    return {
+      kind: "waiting",
+      frontier: row.context,
+      reason: { kind: "pending-checks", pending: row.ci.pending },
+    };
+  return row.facts.mergeable === "UNKNOWN"
+    ? {
+        kind: "waiting",
+        frontier: row.context,
+        reason: { kind: "mergeability-unknown" },
+      }
+    : null;
+}
 function readyContribution(
   row: T.PrSnapshot,
   allowDraft: boolean
@@ -194,6 +218,8 @@ function readyContribution(
     row.ci.kind !== "ci-clean" ||
     row.threads.length !== 0 ||
     conflictBlocker(row) !== null ||
+    behindBlocker(row) !== null ||
+    waitingDecision(row) !== null ||
     ineligibleReason(row, allowDraft) !== null
   )
     return null;
@@ -223,36 +249,47 @@ export function classifyPr(
     threadBlocker(row),
     ciBlocker(row),
     ineligibleBlocker(row, allowDraft),
+    behindBlocker(row),
   ])
     if (blocker !== null) return { kind: "blocker", blocker };
-  if (row.kind === "open" && row.ci.kind === "ci-pending")
-    return { kind: "waiting", frontier: row.context, pending: row.ci.pending };
+  const waiting = waitingDecision(row);
+  if (waiting !== null) return waiting;
   const ready = readyContribution(row, allowDraft);
   if (ready === null) throw new Error("snapshot has no classified decision");
   return ready.kind === "merged-pr"
     ? { kind: "merged", pr: ready }
     : { kind: "ready", pr: ready };
 }
+function tierMajorBlocker(
+  rows: T.NonEmpty<T.PrSnapshot>,
+  allowDraft: boolean
+): T.MergeBlocker | null {
+  for (const tier of [
+    conflictBlocker,
+    threadBlocker,
+    ciBlocker,
+    (row: T.PrSnapshot) => ineligibleBlocker(row, allowDraft),
+  ])
+    for (const row of rows) {
+      const blocker = tier(row);
+      if (blocker !== null) return blocker;
+    }
+  return null;
+}
 export function selectTierMajorStackDecision(
   rows: T.NonEmpty<T.PrSnapshot>,
   allowDraft = false
 ): T.StackDecision {
-  for (const tier of [conflictBlocker, threadBlocker, ciBlocker])
-    for (const row of rows) {
-      const blocker = tier(row);
-      if (blocker !== null) return { kind: "blocker", blocker };
-    }
+  const blocker = tierMajorBlocker(rows, allowDraft);
+  if (blocker !== null) return { kind: "blocker", blocker };
   for (const row of rows) {
-    const blocker = ineligibleBlocker(row, allowDraft);
-    if (blocker !== null) return { kind: "blocker", blocker };
+    const behind = behindBlocker(row);
+    if (behind !== null) return { kind: "blocker", blocker: behind };
   }
-  for (const row of rows)
-    if (row.kind === "open" && row.ci.kind === "ci-pending")
-      return {
-        kind: "waiting",
-        frontier: row.context,
-        pending: row.ci.pending,
-      };
+  for (const row of rows) {
+    const waiting = waitingDecision(row);
+    if (waiting !== null) return waiting;
+  }
   const prs = nonEmpty(
     rows
       .map((row) => readyContribution(row, allowDraft))
@@ -501,7 +538,7 @@ export async function runSimple(args: {
         kind: "WAITING",
         terminal: false,
         frontier: decision.frontier,
-        reason: { kind: "pending-checks", pending: decision.pending },
+        reason: decision.reason,
       })
     );
     return {
@@ -512,7 +549,7 @@ export async function runSimple(args: {
           kind: "TIMEOUT",
           terminal: true,
           exitCode: 5,
-          reason: { kind: "pending-checks", pending: decision.pending },
+          reason: decision.reason,
         }),
     };
   };
@@ -672,9 +709,8 @@ export function evaluateQueue(
   }
   const rows = nonEmpty(active);
   if (rows === null) throw new Error("active queue cannot be empty");
-  const decision = selectTierMajorStackDecision(rows, options.allowDraft);
-  if (decision.kind === "blocker")
-    return { kind: "blocker", state, blocker: decision.blocker };
+  const blocker = tierMajorBlocker(rows, options.allowDraft);
+  if (blocker !== null) return { kind: "blocker", state, blocker };
   const frontier = rows[0].context;
   if (state.frontier !== null && state.frontier.number !== frontier.number)
     return {

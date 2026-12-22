@@ -60,6 +60,10 @@ parse_worktrees() {
     fi
 }
 
+# Ignored paths that a build or an install recreates. git quotes odd paths, so
+# those never match and stay counted.
+regenerable='(^!! |/)(node_modules|\.venv|venv|__pycache__|\.(pytest|mypy|ruff)_cache|target|dist|build|coverage|\.next|\.turbo|\.gradle|DerivedData)/$|(^!! |/)\.DS_Store$'
+
 # Decide from explicit facts. Unknown facts can never establish safe.
 classify_bucket() {
     local dirty_state="$1"
@@ -84,15 +88,14 @@ classify_bucket() {
         echo review
         return
     fi
-    if [ "$ancestry" = YES ]; then
-        echo safe
+    if [ "$ancestry" != YES ] && { [ "$pr_state" != MERGED ] || [ "$merged_head_match" != yes ]; }; then
+        echo review
         return
     fi
-    if [ "$pr_state" = MERGED ] && [ "$merged_head_match" = yes ]; then
-        echo safe
-        return
-    fi
-    echo review
+    case "$dirty_state" in
+        *ignored:*) echo verify-ignored ;;
+        *) echo safe ;;
+    esac
 }
 
 if [ -z "$base" ]; then
@@ -191,7 +194,9 @@ parse_worktrees | while IFS= read -r -d '' wt && IFS= read -r -d '' state; do
     fi
     merged="$ancestry"
 
-    if porcelain=$(git -C "$wt" status --porcelain 2>/dev/null); then
+    if porcelain=$(git -C "$wt" status --porcelain --untracked-files=normal --ignored=matching 2>/dev/null); then
+        ignored_n=$(printf '%s\n' "$porcelain" | grep '^!!' | grep -Ecv "$regenerable" || true)
+        porcelain=$(printf '%s\n' "$porcelain" | grep -v '^!!' || true)
         wip_n=$(printf '%s\n' "$porcelain" | grep -cv '^??' || true)
         scratch_n=$(printf '%s\n' "$porcelain" | grep -c '^??' || true)
         if [ -z "$porcelain" ]; then
@@ -200,6 +205,10 @@ parse_worktrees | while IFS= read -r -d '' wt && IFS= read -r -d '' state; do
             dirty="wip:$wip_n"
         else
             dirty="scratch:$scratch_n"
+        fi
+        if [ "$ignored_n" -gt 0 ]; then
+            if [ "$dirty" = clean ]; then dirty=""; else dirty="$dirty,"; fi
+            dirty="${dirty}ignored:$ignored_n"
         fi
     else
         dirty=unknown

@@ -36,11 +36,14 @@ function mergeCell(row: T.PrSnapshot): string {
   if (row.facts.isDraft) return "⏸ draft";
   if (row.facts.reviewDecision === "CHANGES_REQUESTED")
     return "⚠️ changes requested";
-  return row.facts.mergeable === "CONFLICTING" ||
+  if (
+    row.facts.mergeable === "CONFLICTING" ||
     row.facts.mergeStateStatus === "DIRTY" ||
     row.facts.mergeStateStatus === "CONFLICTING"
-    ? "⚠️ conflict"
-    : "✅";
+  )
+    return "⚠️ conflict";
+  if (row.facts.mergeStateStatus === "BEHIND") return "⏸ behind base";
+  return row.facts.mergeable === "UNKNOWN" ? "⏳ computing" : "✅";
 }
 export function renderStatusTable(rows: T.NonEmpty<T.PrSnapshot>): string {
   const lines = ["| PR | CI | Review | Merge |", "| --- | --- | --- | --- |"];
@@ -115,7 +118,9 @@ function renderBlocker(blocker: T.MergeBlocker | StatusQueryBlocker): string {
           ? "restore or remove the closed PR from the queued stack"
           : blocker.reason === "draft-pr"
             ? "mark the PR ready for review before waiting for the merge queue"
-            : "resolve the changes-requested review before waiting for the merge queue";
+            : blocker.reason === "behind-base"
+              ? "update the branch with its base before merging"
+              : "resolve the changes-requested review before waiting for the merge queue";
       return [
         `BLOCKER: ${blocker.reason}`,
         `pr=${blocker.pr.number}`,
@@ -142,6 +147,8 @@ export function renderPretty(event: T.WatcherEvent): string {
     case "STATUS":
       return renderStatusTable(event.rows);
     case "WAITING":
+      if (event.reason.kind === "mergeability-unknown")
+        return `WAITING: frontier=#${event.frontier.number}; GitHub is still computing mergeability\n`;
       return event.reason.kind === "pending-checks"
         ? `WAITING: frontier=#${event.frontier.number}; ${event.reason.pending.length} check${event.reason.pending.length === 1 ? "" : "s"} pending\n`
         : `WAITING: frontier=#${event.frontier.number} is blocker-free; waiting for merge queue (${event.reason.unmergedCount} PR${event.reason.unmergedCount === 1 ? "" : "s"} unmerged)\n`;
@@ -163,6 +170,8 @@ export function renderPretty(event: T.WatcherEvent): string {
     case "TIMEOUT":
       if (event.reason.kind === "pending-checks")
         return "TIMEOUT: checks still pending\n";
+      if (event.reason.kind === "mergeability-unknown")
+        return "TIMEOUT: GitHub is still computing mergeability\n";
       if (event.reason.kind === "status-unavailable")
         return "TIMEOUT: GitHub status remained unavailable\n";
       return `TIMEOUT: queued stack still has ${event.reason.unmergedCount} PR${event.reason.unmergedCount === 1 ? "" : "s"} unmerged; frontier=#${event.reason.frontier.number}\n`;
