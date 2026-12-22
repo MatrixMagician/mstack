@@ -26,3 +26,16 @@ test('the PTY example shows the output of a CLI that crashes before it replies',
   expect(result.stdout).toContain('boom');
   expect(result.status).not.toBe(0);
 });
+
+test('the PTY example lets a wrapper stop its own child', () => {
+  const result = runExample(
+    'sleep 30 & child=$!; trap "kill $child; exit" TERM; echo "child=$child"; printf READY; read line; echo "commands: $line"; wait');
+  const child = Number(/child=(\d+)/.exec(result.stdout)[1]);
+  let orphaned = true;
+  try {
+    process.kill(child, 'SIGKILL');
+  } catch {
+    orphaned = false;
+  }
+  expect(orphaned).toBe(false);
+});

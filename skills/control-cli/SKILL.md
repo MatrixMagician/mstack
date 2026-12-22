@@ -106,8 +106,12 @@ try:
     read_until(b"<reply text>")
 finally:
     print(transcript.decode(errors="replace"))
-    proc.kill()
-    proc.wait()
+    proc.terminate()  # A wrapper such as npm needs SIGTERM to stop its child.
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
     os.close(master_fd)
 ```
 
