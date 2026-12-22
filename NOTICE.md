@@ -51,8 +51,8 @@ later upstream improvements are ported by diffing files.
   it. `principle-prove-it-works` does not count empty output as a pass. The formal verification skill
   breaks each guard alone. `teach` quotes Mermaid flowchart labels. Upstream has open, unmerged PRs with
   these ideas (1363, 383, 1221, 1350). The guards sentence is reworded from 1221. The rest is written for
-  this port. The rules add no new principle and are pinned in `skill-rules.test.mjs`. On Haiku, 8 of 20
-  workers kept off `git stash` without the rule and 20 of 20 with it (PR 89). The other three showed
+  this port. The rules add no new principle and are pinned in `skill-rules.test.mjs`. On Haiku, 10 of 30
+  workers kept off `git stash` without the rule and 30 of 30 with it (PRs 89 and 91). The other three showed
   no clear effect, so their text is short. `evals/worker-stash/run.sh` reruns the stash comparison.
 - **Four text fixes ahead of upstream (issue 81).** The PTY example in `control-cli` reads the reply, its
   tmux examples keep the output of a command that crashes, and `NODE_OPTIONS` reaches the command when
