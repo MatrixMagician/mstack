@@ -47,6 +47,11 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Four short rules ahead of upstream (issue 86).** Workers never run `git stash`, because worktrees share
+  it. `principle-prove-it-works` does not count empty output as a pass. The formal verification skill
+  breaks each guard alone. `teach` quotes Mermaid flowchart labels. Upstream has open, unmerged PRs with
+  these ideas (1363, 383, 1221, 1350). The text here is written for this port, adds no new principle,
+  and is pinned in `skill-rules.test.mjs`.
 - **Four text fixes ahead of upstream (issue 81).** The PTY example in `control-cli` reads the reply, its
   tmux examples keep the output of a command that crashes, and `NODE_OPTIONS` reaches the command when
   a tmux server is already running. `/no-comments`, Comment Sicko, and `/deslop` diff against the merge
