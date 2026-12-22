@@ -23,6 +23,10 @@ const rules = [
   { source: '#72 the eval judge runs on a different tier', file: 'poteto-mode/playbooks/eval.md', phrase: 'one blinded judge** on a different tier' },
   { source: '#72 eval transcripts are read at the session path', file: 'poteto-mode/playbooks/eval.md', phrase: "Read each candidate's transcript at `~/.claude/projects/<escaped-cwd>/<sessionId>.jsonl`" },
   { source: '#72 the ablation judge runs on a different tier', file: 'no-prose/SKILL.md', phrase: 'a separate judge on a different tier' },
+  { source: '#86 workers never stash', file: 'poteto-mode/worker.md', phrase: 'Never run `git stash`.' },
+  { source: '#86 empty check output is not a pass', file: 'principle-prove-it-works/SKILL.md', phrase: 'A check that prints nothing has not passed.' },
+  { source: '#86 break each guard alone', file: 'create-formal-verification-skill/SKILL.md', phrase: 'break each one alone' },
+  { source: '#86 quote Mermaid labels', file: 'teach/SKILL.md', phrase: 'Double-quote every flowchart label' },
 ];
 
 describe('port-local skill rules', () => {
