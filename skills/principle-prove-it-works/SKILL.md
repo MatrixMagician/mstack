@@ -12,6 +12,6 @@ Verify the process as well as the outcome. A correct result can rest on a broken
 
 Red is a colour, not a measurement. A failing check proves the instrument only when the failure content is the disagreement you predicted. An exception, an empty collection against a non-empty literal, and a real mismatch all print red, so quote the assertion's diff (`Extra items in the right set`), never the assertion (`assert {...} == {...}`). A convergence probe keys on behavior only the new artifact can produce, never an identity field the old one also emits. A same-SHA restart lets old code report the new commit SHA.
 
-Empty output alone is not a pass. It also comes from a search that never ran, an empty input, or an error that a filter hid. Go by the exit code and a count of what was checked, and make your own scripts fail when that count is zero.
+Empty output alone is not a pass, because a check that never ran prints nothing too, so go by the exit code and a count of what was checked.
 
 Script the check when you can. A deterministic script that reruns the comparison beats a one-time look. Keep its output where the human can see it, and commit it only when the trail must be auditable later.

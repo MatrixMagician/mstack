@@ -55,6 +55,10 @@ tool list each time. The runs that did pass later had loaded it with ToolSearch 
 was deferred and the run took the session to have none. Issue 76 added the Non-negotiables trigger
 that says to load it, and row 1 then passed 10 of 10.
 
+One eval runs outside that harness because it needs `git`. `evals/worker-stash/run.sh -k 10` checks
+that a worker that read `worker.md` keeps off `git stash`. Add a ref such as `mstack--v0.12.3` to
+compare against older text.
+
 ## Why the rest is interactive
 
 **Plain `claude -p` did not run user-invoked skills when this was first tested.** 47 of mstack's
