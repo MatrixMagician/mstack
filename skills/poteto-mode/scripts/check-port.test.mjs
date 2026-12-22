@@ -38,7 +38,7 @@ test('passes a clean repo without a shell error', () => {
 // Split so this file does not trip the gate it tests.
 for (const [name, banned] of [
   ['a pattern with no extra exclusion', 'ben' + 'ny'],
-  ['a pattern with an extra exclusion', 'cursor-' + 'team-kit'],
+  ['a pattern with an extra exclusion', 'cur' + 'sor-team-kit'],
   ['a pattern with a word boundary', 'a p' + 'stack skill'],
 ]) {
   test(`fails on ${name}`, () => {
