@@ -47,6 +47,12 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Four text fixes ahead of upstream (issue 81).** The PTY example in `control-cli` reads the reply, its
+  tmux examples keep the output of a command that crashes, and `NODE_OPTIONS` reaches the command when
+  a tmux server is already running. `/no-comments`, Comment Sicko, and `/deslop` diff against the merge
+  base. Hillclimb logs each attempt in the columns that `log.sh` accepts. Upstream has open, unmerged
+  PRs for these (839, 884, 886, 1294, 1534), none of which covers `/deslop`. The text here is written
+  for this port.
 - **Four script fixes ahead of upstream (issue 80).** `watch-pr` ends its walk when two PRs target each
   other's branches. In single and stack mode it waits while GitHub computes mergeability, and it
   reports a branch behind its base as a blocker, exit 6. It reports a `gh` that cannot start as a

@@ -12,7 +12,7 @@ Defer to Comment Sicko's fresh perspective.
 
 ## Scope
 
-Use the caller's files or diff. Otherwise use the current diff against the base branch, default `main`, including the working tree.
+Use the caller's files or diff. Otherwise use `git diff $(git merge-base HEAD <base>)`, with `main` as the default base. It covers the branch and the working tree, and leaves out commits that only the base has.
 
 ## Steps
 
