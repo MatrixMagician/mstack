@@ -194,7 +194,7 @@ parse_worktrees | while IFS= read -r -d '' wt && IFS= read -r -d '' state; do
     fi
     merged="$ancestry"
 
-    if porcelain=$(git -C "$wt" status --porcelain --ignored=matching 2>/dev/null); then
+    if porcelain=$(git -C "$wt" status --porcelain --untracked-files=normal --ignored=matching 2>/dev/null); then
         ignored_n=$(printf '%s\n' "$porcelain" | grep '^!!' | grep -Ecv "$regenerable" || true)
         porcelain=$(printf '%s\n' "$porcelain" | grep -v '^!!' || true)
         wip_n=$(printf '%s\n' "$porcelain" | grep -cv '^??' || true)

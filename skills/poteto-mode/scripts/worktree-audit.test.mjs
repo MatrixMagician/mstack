@@ -232,6 +232,16 @@ test('counts ignored files beside tracked edits and keeps the wip hold', () => {
   assert.equal(row[7], 'hold-wip');
 });
 
+test('reads worktree state when git hides untracked files by default', () => {
+  const fixture = createRepo();
+  git('-C', fixture.repo, 'config', 'status.showUntrackedFiles', 'no');
+  const candidate = addWorktree(fixture, 'candidate', 'candidate');
+  writeFileSync(join(candidate, 'notes.txt'), 'untracked\n');
+  const row = rowFor(runAudit(fixture), candidate);
+  assert.equal(row[3], 'scratch:1');
+  assert.equal(row[7], 'safe');
+});
+
 test('holds an open PR', () => {
   const fixture = createRepo();
   const open = addWorktree(fixture, 'open', 'open');
