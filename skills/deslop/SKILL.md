@@ -5,7 +5,7 @@ description: Remove AI-generated code slop and clean up code style
 
 # Remove AI code slop
 
-Check the diff against main and remove AI-generated slop introduced in the branch. Given paths, work those instead of the diff.
+Check the diff against the merge base with main (`git diff --merge-base main`) and remove AI-generated slop introduced in the branch. Given paths, work those instead of the diff.
 
 ## Focus Areas
 

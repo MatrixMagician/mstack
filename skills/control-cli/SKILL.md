@@ -38,24 +38,28 @@ Use a repeatable local harness to exercise an interactive CLI instead of poking 
 
 ```bash
 SESSION="cli-harness-$(date +%s)"
-tmux new-session -d -s "$SESSION" -- <command-under-test>
-tmux capture-pane -pt "$SESSION"
+tmux new-session -d -s "$SESSION" -- <command-under-test> \; set-option -t "$SESSION" remain-on-exit on
+tmux capture-pane -p -S - -t "$SESSION"
 tmux send-keys -t "$SESSION" "help" Enter
-tmux capture-pane -pt "$SESSION"
+tmux capture-pane -p -S - -t "$SESSION"
 tmux kill-session -t "$SESSION"
 ```
+
+`remain-on-exit` keeps the output of a command that crashes. Without it the session ends with the command. `-S -` adds the scrollback to the capture.
 
 For Node CLIs:
 
 ```bash
-NODE_OPTIONS="--inspect=127.0.0.1:0" tmux new-session -d -s "$SESSION" -- <node-cli-command>
+tmux new-session -d -s "$SESSION" -- env NODE_OPTIONS="--inspect=127.0.0.1:0" <node-cli-command> \; set-option -t "$SESSION" remain-on-exit on
 ```
+
+Set variables inside the session command, as above. A tmux server that is already running does not pass on variables set before `tmux`.
 
 Read the terminal output to find the inspector URL, then use Chrome DevTools-compatible tooling if profiling is needed.
 
 ## Minimal PTY Harness
 
-Use a PTY script when you need deterministic waits in a repo that does not have tmux or a demo harness. Keep it temporary unless the user asks to add a reusable test.
+Use a PTY script when you need deterministic waits in a repo that does not have tmux or a demo harness. Keep it temporary unless the user asks to add a reusable test. Pick a reply text that is not in the command you send, because the PTY echoes the command back.
 
 ```python
 import os
@@ -74,21 +78,41 @@ proc = subprocess.Popen(
 )
 os.close(slave_fd)
 
-deadline = time.time() + 30
-buffer = b""
-while time.time() < deadline:
-    ready, _, _ = select.select([master_fd], [], [], 0.25)
-    if not ready:
-        continue
-    chunk = os.read(master_fd, 4096)
-    buffer += chunk
-    if b"<ready text>" in buffer:
-        os.write(master_fd, b"help\n")
-        break
+transcript = b""
 
-print(buffer.decode(errors="replace"))
-proc.terminate()
-os.close(master_fd)
+
+def read_until(marker, timeout=30):
+    global transcript
+    start = len(transcript)
+    deadline = time.monotonic() + timeout
+    while marker not in transcript[start:]:
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"no {marker!r} within {timeout}s")
+        ready, _, _ = select.select([master_fd], [], [], 0.25)
+        if not ready:
+            continue
+        try:
+            chunk = os.read(master_fd, 4096)
+        except OSError:  # Linux raises here when the CLI exits. macOS returns b"".
+            chunk = b""
+        if not chunk:
+            raise EOFError(f"the CLI exited before {marker!r}")
+        transcript += chunk
+
+
+try:
+    read_until(b"<ready text>")
+    os.write(master_fd, b"help\n")
+    read_until(b"<reply text>")
+finally:
+    print(transcript.decode(errors="replace"))
+    proc.terminate()  # A wrapper such as npm needs SIGTERM to stop its child.
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+    os.close(master_fd)
 ```
 
 If the CLI needs richer terminal control, use `pty.fork()` or an existing PTY library.
