@@ -55,6 +55,7 @@ for (const command of [
   'if true; then git stash; fi',
   'ref="$(git stash create)"',
   'GIT_DIR=x /usr/bin/git stash apply',
+  'git commit -m "wip-$$" && git stash drop "$REF"',
 ]) {
   test(`fails: ${command}`, () => {
     const result = bash(command);
