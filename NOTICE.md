@@ -47,6 +47,11 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Superseded failures ahead of upstream (issue 92).** `watch-pr` keeps waiting when a check has failed,
+  another is pending, and GitHub reports the head commit as `PENDING`, because GitHub then no longer
+  counts the failure. Upstream has an open, unmerged PR for this (1244). The condition is the same as
+  upstream's. The tests are written for this port and also hold that a failure GitHub still counts
+  stops the watcher. The pin stays at `aa9d1dfe`.
 - **Four short rules ahead of upstream (issue 86).** Workers never run `git stash`, because worktrees share
   it. `principle-prove-it-works` does not count empty output as a pass. The formal verification skill
   breaks each guard alone. `teach` quotes Mermaid flowchart labels. Upstream has open, unmerged PRs with
