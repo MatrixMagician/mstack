@@ -30,6 +30,7 @@ const rules = [
   { source: '#93 fix every site of the fault', file: 'poteto-mode/playbooks/bug-fix.md', phrase: 'The same fault at sites the report did not name is part of the fix.' },
   { source: '#93 a worker reports an ask finding', file: 'poteto-mode/worker.md', phrase: 'classes as `ask` is not your choice' },
   { source: '#93 an ask finding goes up to the operator', file: 'poteto-mode/references/review-bot-triage.md', phrase: 'Each parent passes it up' },
+  { source: '#98 an answer counts whenever it arrives', file: 'poteto-mode/worker.md', phrase: "Until you have the operator's answer" },
   { source: '#95 the agent with the answer closes the thread', file: 'poteto-mode/references/review-bot-triage.md', phrase: 'Whoever gets the answer acts on it, replies, and resolves the thread.' },
 ];
 
