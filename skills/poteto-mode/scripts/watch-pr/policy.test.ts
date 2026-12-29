@@ -112,6 +112,35 @@ describe("readiness truth table", () => {
     expect(snapshot.ci.all).toEqual([]);
     expect(classifyPr(snapshot)).toMatchObject({ kind: "ready" });
   });
+
+  const failedBesidePending = (headRollupState: RollupState) =>
+    readSnapshot({
+      reader: fakeReader({
+        facts: { mergeStateStatus: "BLOCKED" },
+        fastPath: {
+          kind: "checks",
+          checks: [failedCheck("Jest"), pendingCheck("Run: Jest")],
+        },
+        commitRollups: [{ oid: "head", state: headRollupState }],
+      }),
+      context: context(1),
+      pendingHistory: "omit",
+      allowDraft: false,
+    });
+
+  it("waits on a failure GitHub no longer counts while its rerun is pending", async () => {
+    expect(classifyPr(await failedBesidePending("PENDING"))).toMatchObject({
+      kind: "waiting",
+      pending: [{ name: "Run: Jest" }],
+    });
+  });
+
+  it("stops on a failure GitHub still counts while other checks are pending", async () => {
+    expect(classifyPr(await failedBesidePending("FAILURE"))).toMatchObject({
+      kind: "blocker",
+      blocker: { kind: "failing-checks" },
+    });
+  });
 });
 
 describe("snapshot query planning", () => {
