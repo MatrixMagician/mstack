@@ -10,7 +10,7 @@ Classify each the review bot thread before acting:
 
 - `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA and resolve the thread.
 - `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code/context proves the concern does not need a code change. Reply with a short reason and resolve the thread.
-- `ask`: The comment is novel, high-severity, security/privacy/data-related, or ambiguous. Ask the user instead of guessing.
+- `ask`: The comment is novel, high-severity, security/privacy/data-related, or ambiguous. Ask the operator instead of guessing. A started agent cannot ask, so it leaves the thread open and reports the finding, the PR and thread links, and the decision needed to the agent that started it. Each parent passes it up, and the operator's answer comes back down the same way.
 
 When in doubt, ask. Skipping a noisy code-quality comment is cheap; skipping a real data or security bug is not.
 
