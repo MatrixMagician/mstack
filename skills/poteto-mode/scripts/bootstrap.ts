@@ -1,5 +1,6 @@
+import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const scriptsDirectory = import.meta.dir;
@@ -13,6 +14,11 @@ const installKeyPath = join(
   nodeModulesDirectory,
   ".poteto-mode-tools-install-key"
 );
+const installLockPath = join(
+  nodeModulesDirectory,
+  ".poteto-mode-tools-install-lock"
+);
+const installLockTimeoutMs = 5 * 60 * 1000;
 
 function currentInstallKey(): string {
   return createHash("sha256")
@@ -22,16 +28,29 @@ function currentInstallKey(): string {
     .digest("hex");
 }
 
-export function ensureDependenciesInstalled(): void {
-  const installKey = currentInstallKey();
-  if (
+function dependenciesInstalled(installKey: string): boolean {
+  return (
     existsSync(commanderPackagePath) &&
     existsSync(installKeyPath) &&
     readFileSync(installKeyPath, "utf8").trim() === installKey
-  ) {
-    return;
-  }
+  );
+}
 
+// The operating system drops a SQLite lock when its holder dies, so a copy
+// killed during the install leaves nothing to clean up.
+function withInstallLock(action: () => void): void {
+  mkdirSync(nodeModulesDirectory, { recursive: true });
+  const lock = new Database(installLockPath);
+  try {
+    lock.run(`PRAGMA busy_timeout = ${installLockTimeoutMs}`);
+    lock.run("BEGIN EXCLUSIVE");
+    action();
+  } finally {
+    lock.close();
+  }
+}
+
+function installDependencies(installKey: string): void {
   const result = Bun.spawnSync(
     [process.execPath, "install", "--frozen-lockfile"],
     { cwd: scriptsDirectory }
@@ -50,6 +69,15 @@ export function ensureDependenciesInstalled(): void {
   }
 
   writeFileSync(installKeyPath, `${installKey}\n`);
+}
+
+export function ensureDependenciesInstalled(): void {
+  const installKey = currentInstallKey();
+  if (dependenciesInstalled(installKey)) return;
+
+  withInstallLock(() => {
+    if (!dependenciesInstalled(installKey)) installDependencies(installKey);
+  });
 
   const restarted = Bun.spawnSync([process.execPath, ...process.argv.slice(1)], {
     cwd: process.cwd(),
