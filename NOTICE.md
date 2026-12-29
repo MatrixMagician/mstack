@@ -47,6 +47,14 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
+- **Two rules ahead of upstream (issue 93).** The bug-fix playbook fixes every site of the same fault, and
+  a started agent sends an `ask` review finding up to the operator. Upstream has open, unmerged PRs for
+  both (1237, 1503). The first sentence is close to 1237, and the second rule is written for this port.
+  Both are pinned in `skill-rules.test.mjs`. On upstream PR 1237's stock task, Opus fixed every graded
+  site in 0 of 6 runs without the first rule and 6 of 6 with it. Haiku edited code for an undecided
+  security finding in 7 of 15 runs without the second rule and 0 of 15 with it. Upstream PR 1513 tells
+  agents to wait for subagents in headless runs. Its text had no effect here (0 of 5), so guide page 07
+  names the Claude Code setting that removes the time limit. The pin stays at `aa9d1dfe`.
 - **Superseded failures ahead of upstream (issue 92).** `watch-pr` keeps waiting when a check has failed,
   another is pending, and GitHub reports the head commit as `PENDING`, because GitHub then no longer
   counts the failure. Upstream has an open, unmerged PR for this (1244). The condition is the same as

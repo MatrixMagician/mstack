@@ -27,6 +27,9 @@ const rules = [
   { source: '#86 empty check output is not a pass', file: 'principle-prove-it-works/SKILL.md', phrase: 'Empty output alone is not a pass' },
   { source: '#86 break each guard alone', file: 'create-formal-verification-skill/SKILL.md', phrase: 'break each one alone' },
   { source: '#86 quote Mermaid labels', file: 'teach/SKILL.md', phrase: 'Double-quote every flowchart label' },
+  { source: '#93 fix every site of the fault', file: 'poteto-mode/playbooks/bug-fix.md', phrase: 'The same fault at sites the report did not name is part of the fix.' },
+  { source: '#93 a worker reports an ask finding', file: 'poteto-mode/worker.md', phrase: 'classes as `ask` is not your choice' },
+  { source: '#93 an ask finding goes up to the operator', file: 'poteto-mode/references/review-bot-triage.md', phrase: 'Each parent passes it up' },
 ];
 
 describe('port-local skill rules', () => {
