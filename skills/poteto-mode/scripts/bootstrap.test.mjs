@@ -45,7 +45,7 @@ test('copies that start together over an outdated install all work', async () =>
 
 test('a copy killed while it installs does not block the next one', async () => {
   const killed = start();
-  while (!existsSync(join(scripts, 'node_modules'))) await Bun.sleep(1);
+  while (!existsSync(join(scripts, 'node_modules', 'commander'))) await Bun.sleep(1);
   killed.kill('SIGKILL');
   await killed.exited;
   expect(await finish(start())).toEqual(works);
