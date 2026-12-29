@@ -27,6 +27,10 @@ const rules = [
   { source: '#86 empty check output is not a pass', file: 'principle-prove-it-works/SKILL.md', phrase: 'Empty output alone is not a pass' },
   { source: '#86 break each guard alone', file: 'create-formal-verification-skill/SKILL.md', phrase: 'break each one alone' },
   { source: '#86 quote Mermaid labels', file: 'teach/SKILL.md', phrase: 'Double-quote every flowchart label' },
+  { source: '#93 a headless run waits for its subagents', file: 'poteto-mode/SKILL.md', phrase: 'never end your turn while a subagent you started is still running' },
+  { source: '#93 a headless worker waits for its agents', file: 'poteto-mode/worker.md', phrase: 'never end your turn while an agent you started is still running' },
+  { source: '#93 a worker reports an ask finding', file: 'poteto-mode/worker.md', phrase: 'classes as `ask` is not your choice' },
+  { source: '#93 an ask finding goes up to the operator', file: 'poteto-mode/references/review-bot-triage.md', phrase: 'Each parent passes it up' },
 ];
 
 describe('port-local skill rules', () => {

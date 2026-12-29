@@ -40,6 +40,7 @@ for (const [name, banned] of [
   ['a pattern with no extra exclusion', 'ben' + 'ny'],
   ['a pattern with an extra exclusion', 'cur' + 'sor-team-kit'],
   ['a pattern with a word boundary', 'a p' + 'stack skill'],
+  ['a background flag that is already the default', 'run_in_' + 'background: true'],
 ]) {
   test(`fails on ${name}`, () => {
     const result = runGate(banned);
@@ -47,6 +48,12 @@ for (const [name, banned] of [
     expect(result.status).toBe(1);
   });
 }
+
+test('passes the flag that keeps a subagent in the foreground', () => {
+  const result = runGate('run_in_' + 'background: false');
+  expect(result.stdout).toContain('grep gate: clean');
+  expect(result.status).toBe(0);
+});
 
 test('fails when the search itself cannot run', () => {
   const result = runGate('nothing banned', (root) =>
