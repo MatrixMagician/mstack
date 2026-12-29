@@ -33,6 +33,18 @@ const works = { exitCode: 0, stderr: '', showsHelp: true };
 const startTogether = (count) =>
   Promise.all(Array.from({ length: count }, () => finish(start())));
 
+const attemptsLog = () => join(scripts, 'attempts.log');
+const attempts = () => readFileSync(attemptsLog(), 'utf8').split('\n').length - 1;
+
+const runBeforeInstall = (command) => {
+  const manifest = join(scripts, 'package.json');
+  const preinstall = `echo attempt >> attempts.log; ${command}`;
+  writeFileSync(
+    manifest,
+    JSON.stringify({ ...JSON.parse(readFileSync(manifest, 'utf8')), scripts: { preinstall } }),
+  );
+};
+
 test('copies that start together before the install all work', async () => {
   expect(await startTogether(8)).toEqual(Array(8).fill(works));
 }, 30_000);
@@ -55,19 +67,17 @@ test('a copy killed while it installs does not block the next one', async () => 
 test('copies that waited on a failed install report it and do not repeat it', async () => {
   const manifest = join(scripts, 'package.json');
   const working = readFileSync(manifest, 'utf8');
-  const attempts = join(scripts, 'attempts.log');
-  const preinstall = 'echo attempt >> attempts.log; echo registry is down >&2; sleep 2; exit 1';
-  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(working), scripts: { preinstall } }));
+  runBeforeInstall('echo registry is down >&2; sleep 2; exit 1');
 
   for (const copy of await startTogether(6)) {
     expect(copy.exitCode).toBe(1);
     expect(copy.stderr).toContain('registry is down');
     expect(copy.stderr).toContain('bun install --frozen-lockfile exited with status 1');
   }
-  expect(readFileSync(attempts, 'utf8')).toBe('attempt\n');
+  expect(attempts()).toBe(1);
 
   expect((await finish(start())).exitCode).toBe(1);
-  expect(readFileSync(attempts, 'utf8')).toBe('attempt\nattempt\n');
+  expect(attempts()).toBe(2);
 
   writeFileSync(manifest, working);
   expect(await finish(start())).toEqual(works);
@@ -92,4 +102,15 @@ test('a copy that gives up waiting names the install it waited for', async () =>
   expect(exitCode).toBe(1);
   expect(stderr).toContain(`Another copy is still installing the dependencies in ${scripts}`);
   expect(stderr).not.toContain('database is locked');
+}, 30_000);
+
+test('a collision with the install of a killed copy fails no waiting copy', async () => {
+  runBeforeInstall('case $(wc -l < attempts.log) in 1) sleep 1; exit 1;; 2) exit 1;; esac');
+  const killed = start();
+  while (!existsSync(attemptsLog())) await Bun.sleep(1);
+  const waiting = startTogether(4);
+  await Bun.sleep(300);
+  killed.kill('SIGKILL');
+  expect(await waiting).toEqual(Array(4).fill(works));
+  expect(attempts()).toBe(3);
 }, 30_000);

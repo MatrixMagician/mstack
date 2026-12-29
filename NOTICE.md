@@ -47,8 +47,9 @@ later upstream improvements are ported by diffing files.
   non-trivial work into `mstack:poteto-mode`. The skills that block names are model-invocable so the
   Skill tool can reach them; the `principle-*` leaves stay user-invoked only. The approach follows
   [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) (MIT).
-- **Install lock for the `watch-pr` tools (issue 95).** `bootstrap.ts` holds a lock while it installs, so
-  copies that start together no longer break each other's install. Upstream's file has the same fault.
+- **Install lock for the `watch-pr` tools (issues 95 and 98).** `bootstrap.ts` holds a lock while it
+  installs, so copies that start together no longer break each other's install. Copies that waited on a
+  failed install report it and do not repeat it. Upstream's file has no lock.
 - **Two rules ahead of upstream (issue 93).** The bug-fix playbook fixes every site of the same fault, and
   a started agent sends an `ask` review finding up to the operator. Upstream has open, unmerged PRs for
   both (1237, 1503). The first sentence is close to 1237, and the second rule is written for this port.
