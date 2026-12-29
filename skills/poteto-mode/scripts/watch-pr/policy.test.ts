@@ -131,7 +131,7 @@ describe("readiness truth table", () => {
   it("waits on a failure GitHub no longer counts while its rerun is pending", async () => {
     expect(classifyPr(await failedBesidePending("PENDING"))).toMatchObject({
       kind: "waiting",
-      pending: [{ name: "Run: Jest" }],
+      reason: { kind: "pending-checks", pending: [{ name: "Run: Jest" }] },
     });
   });
 
